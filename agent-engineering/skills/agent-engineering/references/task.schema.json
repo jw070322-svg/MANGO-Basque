@@ -119,7 +119,6 @@
           },
           "inputs": {
             "type": "object",
-            "minProperties": 1,
             "propertyNames": {
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
             },
@@ -127,7 +126,8 @@
               "enum": [
                 "string"
               ]
-            }
+            },
+            "description": "Invocation arguments; may be empty for zero-input tools"
           },
           "timeout_seconds": {
             "type": "integer",

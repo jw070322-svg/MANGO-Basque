@@ -110,8 +110,7 @@ def validate_tools(tools):
         require(isinstance(argv, list) and argv and string(argv[0]) and
                 all(isinstance(a, str) and "\x00" not in a for a in argv), "invalid tool argv")
         inputs = tool["inputs"]
-        require(isinstance(inputs, dict) and inputs,
-                "tool inputs must declare at least one argument")
+        require(isinstance(inputs, dict), "tool inputs must be an object")
         for name, kind in inputs.items():
             require(isinstance(name, str) and TOOL_INPUT_NAME.fullmatch(name),
                     f"invalid tool input name: {name!r}")

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "agents": 1,
   "runner": "skills/agent-engineering/scripts/run.py",
   "task_schema": "skills/agent-engineering/references/task.schema.json",
@@ -57,9 +57,13 @@
     }
   ],
   "tool_selection": {
-    "context": "rg and git with explicit worktree",
-    "edit": "agent editor within allowed_paths",
-    "acceptance": "approved executable argv per criterion; {python} resolves to runner interpreter",
+    "registration": "task manifest optional tools[]: stable id, stage (implement), purpose_hint, kind (observational), argv with {name} placeholders ({python} reserved for the runner interpreter), inputs, timeout_seconds, criterion",
+    "invocation": "runner tool subcommand: the agent picks a capability by the question to answer and states the purpose; the runner validates stage, inputs and arguments, resolves placeholders, invokes with cwd=worktree and records the result; observational results never block",
+    "edit": "agent editor within allowed_paths; edits do not pass through the runner",
+    "acceptance": "checks[] stay the assertive class: declared-order execution, first failure blocks finish",
+    "evidence": "tool_start/tool_result/tool_blocked events plus state.tools_used link task, round, purpose, tool id, argv, cwd, params, returncode, duration and output hash; finish verifies tool evidence hashes",
+    "failure_handling": "tool did not start: record the missing condition and resume from the failed step; assertive failure: cite the output, write one hypothesis, make one allowed change, rerun the original acceptance; repeated failure without new evidence or exhausted budget: save eliminated causes and the next hypothesis",
+    "metrics": "examples/workloop/compare_runs.py tabulates attempts, check/tool call counts and durations across run directories",
     "inspection": "local run evidence; no remote delivery"
   },
   "improve": {
