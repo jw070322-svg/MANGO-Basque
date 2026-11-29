@@ -1,0 +1,35 @@
+{
+  "task_id": "quant-agent-cli-smoke",
+  "goal": "确认安装后的工作流入口与 quant CLI 帮助在指定工作树运行",
+  "worktree": "F:/quant agent/worktrees/agent-cli",
+  "git_common_dir": "F:/quant agent/quant_project/.git",
+  "branch": "codex/agent-cli",
+  "start_sha": "682d7fa804c45d993557526030539efbbddb41ac",
+  "allowed_paths": [
+    ".agents/skills/agent-engineering/SKILL.md"
+  ],
+  "checks": [
+    {
+      "id": "installed-cli",
+      "criterion": "Installed runner provides its CLI in this worktree",
+      "argv": [
+        "{python}",
+        "-B",
+        ".agents/skills/agent-engineering/scripts/run.py",
+        "--help"
+      ]
+    },
+    {
+      "id": "quant-cli",
+      "criterion": "quant CLI help identifies the pipeline and its ingest subcommand",
+      "argv": [
+        "{python}",
+        "-B",
+        "-c",
+        "import sys, io, contextlib; sys.path.insert(0, 'src'); from quant_agent.cli import main; output = io.StringIO()\ntry:\n with contextlib.redirect_stdout(output): main(['--help'])\nexcept SystemExit as exc:\n if exc.code != 0: raise\ntext = output.getvalue(); print(text); sys.exit(0 if 'quant_agent pipeline' in text and 'ingest' in text else 1)"
+      ]
+    }
+  ],
+  "max_attempts": 3,
+  "timeout_seconds": 45
+}

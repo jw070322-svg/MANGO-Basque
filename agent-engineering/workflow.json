@@ -1,0 +1,119 @@
+{
+  "version": "1.0",
+  "agents": 1,
+  "runner": "skills/agent-engineering/scripts/run.py",
+  "task_schema": "skills/agent-engineering/references/task.schema.json",
+  "interpreter": "Python 3.11+",
+  "git_mutations": [],
+  "stages": [
+    {
+      "action": "start",
+      "actor": "runner",
+      "input": [
+        "trusted_task_manifest",
+        "git_worktree"
+      ],
+      "success": "started",
+      "on_failure": "inspect Git identity, manifest or directory; edit only after successful start"
+    },
+    {
+      "action": "implement",
+      "actor": "local_agent",
+      "input": [
+        "approved_goal",
+        "allowed_paths",
+        "acceptance_criteria"
+      ],
+      "success": "candidate files in verified worktree",
+      "on_failure": "record remaining work; use the same task and run directory to resume"
+    },
+    {
+      "action": "verify",
+      "actor": "runner",
+      "input": [
+        "git_identity",
+        "scope",
+        "budget",
+        "checks[].argv"
+      ],
+      "success": "verified",
+      "on_failure": "inspect first failing check and evidence, fix candidate within scope, retry within max_attempts"
+    },
+    {
+      "action": "finish",
+      "actor": "runner",
+      "input": [
+        "fresh_verification",
+        "same_content",
+        "evidence_hashes"
+      ],
+      "success": "complete + HANDOFF.md",
+      "on_failure": "inspect stale content, wrong identity or missing evidence; reverify"
+    },
+    {
+      "action": "status",
+      "actor": "runner",
+      "usage": "inspect run on resume; current completion requires finish"
+    }
+  ],
+  "tool_selection": {
+    "context": "rg and git with explicit worktree",
+    "edit": "agent editor within allowed_paths",
+    "acceptance": "approved executable argv per criterion; {python} resolves to runner interpreter",
+    "inspection": "local run evidence; no remote delivery"
+  },
+  "improve": {
+    "trigger": "verified recurring failure or measured cost bottleneck",
+    "collect": [
+      "run_id",
+      "criterion",
+      "old_version",
+      "observed_failure",
+      "root_cause",
+      "example_input",
+      "expected_behavior"
+    ],
+    "prefer": [
+      "make invalid state unrepresentable",
+      "static constraint",
+      "behavior test",
+      "judgment guidance"
+    ],
+    "evaluation": {
+      "inputs": [
+        "historical failure",
+        "known valid case",
+        "held-out task"
+      ],
+      "comparison": "run old and candidate versions on identical inputs, Git state and acceptance checks",
+      "reject_if": [
+        "known failure still passes",
+        "valid case newly blocked",
+        "required evidence lost",
+        "task budget exceeded"
+      ],
+      "rollout": "review candidate and start a fresh run with the approved version; retain previous version for rollback"
+    },
+    "metrics": {
+      "throughput": "distinct accepted task IDs per period",
+      "rework": "tasks needing correction divided by attempted tasks",
+      "cost_per_accepted": "sum all observed run costs, including failed attempts, divided by accepted tasks; null if incomplete or denominator zero",
+      "token_usage": "null unless measured by the host"
+    }
+  },
+  "quant_profile": {
+    "outer_root": "F:/quant agent",
+    "outer_branch": "main",
+    "common_git_dir": "F:/quant agent/quant_project/.git",
+    "worktree_root": "F:/quant agent/worktrees",
+    "branches": {
+      "frontend": "codex/frontend",
+      "data": "codex/data",
+      "quant-analysis": "codex/quant-analysis",
+      "research": "codex/research",
+      "paper-trading": "codex/paper-trading",
+      "agent-cli": "codex/agent-cli"
+    },
+    "resolve": "git worktree list --porcelain before using the mapping"
+  }
+}

@@ -1,0 +1,15 @@
+# 本仓库只跟踪 agent-engineering 工程包(2026-11-28 交接决定:初始提交只含该包)。
+# 根目录其他内容(工具包、压缩包、PDF 等)保留在工作区,不入库。
+# 归属变更时(AGENT.md 第 1 条)在此处显式解除忽略。
+/*
+!/agent-engineering/
+!/.gitignore
+
+# agent-engineering 内的本机工件与运行证据(AGENT.md 第 5 条:不入库,保留在本机)
+agent-engineering/runs/
+agent-engineering/audio-review/.venv/
+agent-engineering/audio-review/models/
+agent-engineering/audio-review/tools/
+agent-engineering/audio-review/work/
+agent-engineering/audio-review/input/
+__pycache__/
