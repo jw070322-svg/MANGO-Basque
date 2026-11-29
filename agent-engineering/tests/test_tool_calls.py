@@ -187,6 +187,28 @@ class ToolCallTest(unittest.TestCase):
         self.tool(extra=(), ok=False)
         self.tool(extra=("--arg", "query=marker", "--arg", "extra=1"), ok=False)
 
+    def test_zero_input_tool(self):
+        self.task["tools"].append({
+            "id": "context.inventory",
+            "stage": "implement",
+            "purpose_hint": "List worktree text files in one call",
+            "kind": "observational",
+            "argv": ["{python}", "-I", "-c",
+                     "import sys\nfrom pathlib import Path\n"
+                     "for path in sorted(Path('.').rglob('*.txt')):\n"
+                     "    print(path.as_posix(), path.stat().st_size)\n"],
+            "inputs": {},
+            "timeout_seconds": 15,
+            "criterion": "Exit 0 prints one path and byte size per line",
+        })
+        self.save_task()
+        self.cli("start")
+        self.cli("tool", extra=("--tool", "context.inventory",
+                                "--purpose", "List inputs"))
+        state = self.read_state()
+        log = self.run_dir / state["tools_used"][0]["output"]["path"]
+        self.assertIn("notes.txt", log.read_text(encoding="utf-8"))
+
     def test_tool_evidence_tamper_blocks_finish(self):
         self.cli("start")
         self.tool(extra=("--arg", "query=marker"))
