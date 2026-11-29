@@ -69,6 +69,78 @@
         }
       }
     },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "stage",
+          "purpose_hint",
+          "kind",
+          "argv",
+          "inputs",
+          "timeout_seconds",
+          "criterion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "description": "Stable tool ID, also used as evidence filename fragment"
+          },
+          "stage": {
+            "enum": [
+              "implement"
+            ],
+            "description": "Run phase in which the tool may be invoked"
+          },
+          "purpose_hint": {
+            "type": "string",
+            "minLength": 1,
+            "description": "When an agent should choose this capability"
+          },
+          "kind": {
+            "enum": [
+              "observational"
+            ],
+            "description": "Observational tools record any exit code as a valid finding"
+          },
+          "argv": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "Executable argv; elements may contain {name} placeholders (reserved: {python}); any other {name} sequence is rejected, so embedded programs must avoid bare brace pairs"
+          },
+          "inputs": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "additionalProperties": {
+              "enum": [
+                "string"
+              ]
+            }
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "criterion": {
+            "type": "string",
+            "minLength": 1,
+            "description": "How to interpret the tool result for its purpose"
+          }
+        }
+      }
+    },
     "max_attempts": {
       "type": "integer",
       "minimum": 1

@@ -15,9 +15,16 @@ import tempfile
 import time
 
 
-VERSION = "1.0"
+VERSION = "1.1"
 TASK_KEYS = {"task_id", "goal", "worktree", "git_common_dir", "branch",
              "start_sha", "allowed_paths", "checks", "max_attempts", "timeout_seconds"}
+TOOL_KEYS = {"id", "stage", "purpose_hint", "kind", "argv", "inputs",
+             "timeout_seconds", "criterion"}
+TOOL_STAGES = {"implement"}
+TOOL_KINDS = {"observational"}
+TOOL_ID = re.compile(r"[A-Za-z0-9._-]+")
+TOOL_INPUT_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 class Blocked(Exception):
@@ -86,10 +93,46 @@ def safe_relative(name):
                 for part in parts), f"invalid file path: {name!r}")
 
 
+def validate_tools(tools):
+    require(isinstance(tools, list) and tools, "tools must be a non-empty list when present")
+    ids = set()
+    for tool in tools:
+        require(isinstance(tool, dict) and set(tool) == TOOL_KEYS,
+                "tool fields must be " + ", ".join(sorted(TOOL_KEYS)))
+        require(isinstance(tool["id"], str) and TOOL_ID.fullmatch(tool["id"])
+                and tool["id"] not in ids, "missing, unsafe or duplicate tool id")
+        ids.add(tool["id"])
+        require(tool["stage"] in TOOL_STAGES, f"unsupported tool stage: {tool['stage']!r}")
+        require(tool["kind"] in TOOL_KINDS, f"unsupported tool kind: {tool['kind']!r}")
+        require(string(tool["purpose_hint"]) and string(tool["criterion"]),
+                "tool purpose_hint and criterion are required")
+        argv = tool["argv"]
+        require(isinstance(argv, list) and argv and string(argv[0]) and
+                all(isinstance(a, str) and "\x00" not in a for a in argv), "invalid tool argv")
+        inputs = tool["inputs"]
+        require(isinstance(inputs, dict) and inputs,
+                "tool inputs must declare at least one argument")
+        for name, kind in inputs.items():
+            require(isinstance(name, str) and TOOL_INPUT_NAME.fullmatch(name),
+                    f"invalid tool input name: {name!r}")
+            require(kind == "string", f"unsupported tool input type: {kind!r}")
+        require("python" not in inputs, "'python' is a reserved input name")
+        placeholders = set()
+        for element in argv:
+            placeholders.update(PLACEHOLDER.findall(element))
+        require(placeholders - {"python"} == set(inputs),
+                "tool argv placeholders must match declared inputs")
+        require(type(tool["timeout_seconds"]) is int and tool["timeout_seconds"] > 0,
+                "tool timeout_seconds must be a positive integer")
+
+
 def load_task(path):
     raw = path.read_bytes()
     task = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys)
-    require(isinstance(task, dict) and set(task) == TASK_KEYS, "task fields do not match v1")
+    require(isinstance(task, dict) and TASK_KEYS <= set(task) <= TASK_KEYS | {"tools"},
+            "task fields do not match v1")
+    if "tools" in task:
+        validate_tools(task["tools"])
     for key in ("task_id", "goal", "worktree", "git_common_dir", "branch", "start_sha"):
         require(string(task[key]), f"missing {key}")
     require(re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", task["start_sha"]),
@@ -234,6 +277,9 @@ class Run:
                     "run-dir must be separate from the worktree and Git directory")
         self.state_path = self.folder / "state.json"
         self.state = {}
+        self.tool_id = args.tool
+        self.purpose = args.purpose
+        self.raw_args = args.arg
 
     def save(self, stage):
         self.state["state"] = stage
@@ -297,6 +343,9 @@ class Run:
         for result in results:
             require(result["returncode"] == 0, "acceptance check did not pass")
             self.checked(result["output"])
+        for record in self.state.get("tools_used", []):
+            require(record.get("returncode") is not None, "tool invocation has no recorded result")
+            self.checked(record["output"])
         self.checked(self.state["verified_snapshot"])
         if self.state["state"] == "complete":
             self.checked(self.state["handoff"])
@@ -327,6 +376,56 @@ class Run:
         self.event("check_result", **tool)
         self.save("verifying")
         require(code == 0, f"check {check['id']} failed: {error or code}; see {raw.name}")
+
+    def tool(self):
+        state = self.state["state"]
+        require(state in ("started", "blocked"),
+                f"tool invocation requires started or blocked, not {state!r}")
+        require(string(self.purpose), "purpose is required")
+        declaration = next((t for t in self.task.get("tools") or []
+                            if t["id"] == self.tool_id), None)
+        require(declaration is not None, f"tool not declared: {self.tool_id}")
+        params = {}
+        for raw in self.raw_args:
+            name, sep, value = raw.partition("=")
+            require(sep and string(name) and string(value), f"invalid --arg: {raw!r}")
+            require(name not in params, f"duplicate --arg: {name!r}")
+            params[name] = value
+        declared = declaration["inputs"]
+        require(set(params) == set(declared),
+                "arguments must be exactly: " + ", ".join(sorted(declared)))
+        argv = [element.replace("{python}", sys.executable) for element in declaration["argv"]]
+        argv = [PLACEHOLDER.sub(lambda match: params[match.group(1)], element)
+                for element in argv]
+        tools_used = self.state.setdefault("tools_used", [])
+        seq = len(tools_used) + 1
+        while (self.folder / f"tool-{seq:03d}-{self.tool_id}.log").exists():
+            seq += 1
+        raw = self.folder / f"tool-{seq:03d}-{self.tool_id}.log"
+        started = time.monotonic()
+        record = {"seq": seq, "tool_id": self.tool_id, "stage": declaration["stage"],
+                  "kind": declaration["kind"], "purpose": self.purpose, "argv": argv,
+                  "params": params, "cwd": str(self.tree), "started": now(),
+                  "returncode": None, "error": None}
+        self.event("tool_start", **{k: v for k, v in record.items() if k != "kind"})
+        with raw.open("xb") as output:
+            try:
+                result = subprocess.run(argv, cwd=self.tree, shell=False, env=git_env(),
+                                        stdin=subprocess.DEVNULL, stdout=output,
+                                        stderr=subprocess.STDOUT,
+                                        timeout=declaration["timeout_seconds"])
+                code, error = result.returncode, None
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                code, error = None, str(exc)
+            output.flush()
+            os.fsync(output.fileno())
+        record.update(returncode=code, error=error, output=self.evidence(raw),
+                      duration_ms=round((time.monotonic() - started) * 1000))
+        tools_used.append(record)
+        self.event("tool_result", **{k: v for k, v in record.items() if k != "kind"})
+        self.save(state)
+        return {"state": state, "task_id": self.task["task_id"], "tool_id": self.tool_id,
+                "seq": seq, "returncode": code, "output": record["output"]["path"]}
 
     def verify(self, current):
         version = digest(encoded(current))
@@ -394,6 +493,12 @@ class Run:
                 self.start()
             else:
                 self.read_state()
+                if action == "tool":
+                    try:
+                        return self.tool()
+                    except (Blocked, OSError, subprocess.SubprocessError) as exc:
+                        self.event("tool_blocked", reason=str(exc))
+                        raise
                 if action != "status":
                     try:
                         current, statuses = self.scoped_snapshot()
@@ -409,16 +514,22 @@ class Run:
                         self.save("blocked")
                         raise
             return {"state": self.state["state"], "task_id": self.task["task_id"],
-                    "attempts": self.state["attempts"], "run_dir": str(self.folder),
-                    "reason": self.state.get("reason")}
+                    "attempts": self.state["attempts"],
+                    "tools_used": len(self.state.get("tools_used", [])),
+                    "run_dir": str(self.folder), "reason": self.state.get("reason")}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("start", "verify", "finish", "status"))
+    parser.add_argument("action", choices=("start", "verify", "finish", "status", "tool"))
     parser.add_argument("--task", required=True, type=Path)
     parser.add_argument("--run-dir", required=True, type=Path)
+    parser.add_argument("--tool", default=None)
+    parser.add_argument("--purpose", default=None)
+    parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE")
     args = parser.parse_args()
+    if args.action == "tool" and (not args.tool or not args.purpose):
+        parser.error("--tool and --purpose are required for the tool action")
     try:
         result = Run(args).execute(args.action)
     except (Blocked, ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
