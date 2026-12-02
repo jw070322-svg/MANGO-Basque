@@ -19,7 +19,7 @@
 
 ## 每次工作结束时同步产出
 
-1. **确认工作目录和远端。** 在此 Windows 环境，从 `F:/Hackathon/Agent-Engineering-Iteration` 下的工作树开发和同步。本机原来的 `F:/Hackathon` 是 SHA‑1 仓库，GitHub 仓库使用 SHA‑256。用 `git rev-parse --show-toplevel`、`git rev-parse --show-object-format` 和 `git remote get-url --push Hackathon` 确认当前工作树、对象格式和目标。预期格式为 `sha256`，目标为 [jw070322-svg/Agent-Engineering-Iteration](https://github.com/jw070322-svg/Agent-Engineering-Iteration)，默认分支为 `main`。若旧目录已有本轮产出，先按文件归属迁移到新工作树并核对差异。
+1. **确认工作目录和远端。** 在此 Windows 环境，使用 `F:/Hackathon` 开发和同步。用 `git rev-parse --show-toplevel` 和 `git rev-parse --show-object-format` 核对工作树根目录为 `F:/Hackathon`、对象格式为 `sha256`。用 `git remote get-url --push Hackathon` 确认推送地址与本次任务约定一致，默认分支为 `main`。更换 GitHub 仓库时，先确认新地址和对象格式，再配置远端。子检出若有本轮产出，先核对差异，再迁入主工作树。
 2. **把产出留在仓库里。** 每次工作结束前，将本轮可公开的代码、测试、文档、样例和验收结论按归属整理到 `agent-engineering/`。只在聊天或其他目录交付的报告、结论或可复用方案，也要把可公开的定稿或摘要写入该目录。更新本轮交接，记录产出路径、实际验证结果、待办和接续入口。原始运行证据及敏感材料按上节留在本机，入库的交接仅写可公开的摘要。
 3. **审阅并提交。** 检查本轮产出是否都已纳入版本控制，再按明确路径暂存、审阅并提交。尚未完成但可公开的进展用 `Checkpoint: <阶段>` 保存并写明验证状态。没有新产出时沿用已有提交，仍需确认本轮相关提交是否已在远端。
 4. **推送并核对。** 用 `git fetch Hackathon` 更新远端引用，审阅本地领先目标分支的提交，确认整段内容均适合公开。在默认分支执行 `git push Hackathon main`，然后用 `git ls-remote --exit-code Hackathon refs/heads/main` 核对远端提交号。本次任务指定其他分支时，使用已核验的同名分支执行这些检查。如果远端已继续前进，重新获取远端引用并用 `git merge-base --is-ancestor` 确认本轮提交已包含在远端历史中。
