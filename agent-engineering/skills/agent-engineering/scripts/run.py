@@ -15,7 +15,7 @@ import tempfile
 import time
 
 
-VERSION = "1.1"
+VERSION = "1.2"
 TASK_KEYS = {"task_id", "goal", "worktree", "git_common_dir", "branch",
              "start_sha", "allowed_paths", "checks", "max_attempts", "timeout_seconds"}
 TOOL_KEYS = {"id", "stage", "purpose_hint", "kind", "argv", "inputs",
@@ -279,6 +279,7 @@ class Run:
         self.tool_id = args.tool
         self.purpose = args.purpose
         self.raw_args = args.arg
+        self.args = args
 
     def save(self, stage):
         self.state["state"] = stage
@@ -345,6 +346,8 @@ class Run:
         for record in self.state.get("tools_used", []):
             require(record.get("returncode") is not None, "tool invocation has no recorded result")
             self.checked(record["output"])
+        for decision in self.state.get("decisions", []):
+            self.checked(decision["evidence"])
         self.checked(self.state["verified_snapshot"])
         if self.state["state"] == "complete":
             self.checked(self.state["handoff"])
@@ -426,6 +429,26 @@ class Run:
         return {"state": state, "task_id": self.task["task_id"], "tool_id": self.tool_id,
                 "seq": seq, "returncode": code, "output": record["output"]["path"]}
 
+    def decision(self):
+        require(self.state["state"] in ("started", "blocked", "verified"),
+                "decisions can be recorded after start and before finish")
+        name = self.args.evidence
+        require(bool(re.fullmatch(r"(?:attempt-\d+-check-\d+|tool-\d+-[\w.-]+)\.log", name)),
+                "--evidence must name a check or tool output in this run")
+        path = self.folder / name
+        require(path.is_file() and path.resolve() == path, "decision evidence is unavailable")
+        evidence = self.evidence(path)
+        require(any(event.get("event") in ("tool_result", "check_result") and
+                    event.get("output") == evidence
+                    for event in map(json.loads, (self.folder / "events.jsonl").read_bytes().splitlines())),
+                "decision evidence must match a recorded tool or check result")
+        record = {"attempt": self.state["attempts"], "decision": self.args.decision,
+                  "reason": self.args.reason, "result": self.args.result,
+                  "evidence": evidence}
+        self.state.setdefault("decisions", []).append(record)
+        self.event("decision", **record)
+        self.save(self.state["state"])
+
     def verify(self, current):
         version = digest(encoded(current))
         if self.state["state"] in ("verified", "complete"):
@@ -475,6 +498,13 @@ class Run:
         for result in self.state["checks"]:
             output = result["output"]
             lines.append(f"- {result['id']} — {result['criterion']} (exit 0, [{output['path']}]({output['path']}), SHA-256 {output['sha256']})")
+        if self.state.get("decisions"):
+            lines.extend(["", "## Engineering decisions", ""])
+            for record in self.state["decisions"]:
+                filename = record["evidence"]["path"]
+                lines.extend([f"- {record['decision']} ([{filename}]({filename}))",
+                              f"  - Reason: {record['reason']}",
+                              f"  - Result: {record['result']}"])
         lines.extend(["", "## Git status at verification", "", "```json",
                       json.dumps(statuses, ensure_ascii=False, indent=2), "```", "",
                       "See baseline.json for pre-existing changes and events.jsonl for tool arguments.", ""])
@@ -498,7 +528,9 @@ class Run:
                     except (Blocked, OSError, subprocess.SubprocessError) as exc:
                         self.event("tool_blocked", reason=str(exc))
                         raise
-                if action != "status":
+                if action == "decision":
+                    self.decision()
+                elif action != "status":
                     try:
                         current, statuses = self.scoped_snapshot()
                         if action == "verify":
@@ -515,20 +547,30 @@ class Run:
             return {"state": self.state["state"], "task_id": self.task["task_id"],
                     "attempts": self.state["attempts"],
                     "tools_used": len(self.state.get("tools_used", [])),
+                    "decisions": len(self.state.get("decisions", [])),
                     "run_dir": str(self.folder), "reason": self.state.get("reason")}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("start", "verify", "finish", "status", "tool"))
+    parser.add_argument("action", choices=("start", "verify", "finish", "status", "tool", "decision"))
     parser.add_argument("--task", required=True, type=Path)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--tool", default=None)
     parser.add_argument("--purpose", default=None)
     parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--decision")
+    parser.add_argument("--reason")
+    parser.add_argument("--result")
+    parser.add_argument("--evidence", metavar="LOG_NAME")
     args = parser.parse_args()
     if args.action == "tool" and (not args.tool or not args.purpose):
         parser.error("--tool and --purpose are required for the tool action")
+    if args.action == "decision" and not all(
+        string(value) and len(value.splitlines()) == 1 and value.splitlines()[0] == value
+        for value in (args.decision, args.reason, args.result, args.evidence)
+    ):
+        parser.error("decision requires single-line --decision, --reason, --result and --evidence")
     try:
         result = Run(args).execute(args.action)
     except (Blocked, ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:

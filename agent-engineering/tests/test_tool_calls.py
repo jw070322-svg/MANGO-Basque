@@ -125,6 +125,25 @@ class ToolCallTest(unittest.TestCase):
     def ready(self):
         self.feature.write_text("ready\n", encoding="utf-8")
 
+    def test_decision_links_failed_check_across_retry(self):
+        self.cli("start")
+        self.cli("verify", ok=False)
+        decision = ("--decision", "Fix the fixture", "--reason", "Value is pending",
+                    "--result", "Rerun the original check", "--evidence")
+        self.cli("decision", ok=False, extra=(*decision, "baseline.json"))
+        first_log = "attempt-001-check-001.log"
+        self.cli("decision", extra=(*decision, first_log))
+        self.ready()
+        self.cli("verify")
+        self.cli("finish")
+        recorded = next(event for event in self.events() if event["event"] == "decision")
+        self.assertEqual(recorded["evidence"]["path"], first_log)
+        self.assertEqual(recorded["attempt"], 1)
+        handoff = (self.run_dir / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertIn(f"[{first_log}]({first_log})", handoff)
+        (self.run_dir / first_log).write_text("altered", encoding="utf-8")
+        self.cli("finish", ok=False)
+
     def test_manifest_without_tools_rejects_tool_action(self):
         del self.task["tools"]
         self.save_task()

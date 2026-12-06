@@ -28,6 +28,8 @@ python -B examples/replay.py $fixture
 
 ## work loop 样例：开发、维护、优化
 
+先在工程任务手册选择开发、缺陷修复、优化、接续或流程评估路径。对影响后续操作的决定，用 runner 的 `decision` 引用当前运行的工具或检查日志。失败日志可作为下一轮修正的依据，并会和决定一起出现在生成的交接里。[工程任务手册](skills/agent-engineering/references/playbooks.md)
+
 [examples/workloop](examples/workloop) 用一个独立样例把三个场景串成循环：任务是在样例仓库生成 `inventory.json`（路径按名称排序，每项含相对路径与字节数），验收由独立读取程序完成；`notes.txt` 含中文字符，使字符数与字节数的差异可观察。
 
 - 开发：用登记的工具定位输入，宿主编码器实现清单，跑原验收；换干净基线重放得到逐字节相同的清单。
