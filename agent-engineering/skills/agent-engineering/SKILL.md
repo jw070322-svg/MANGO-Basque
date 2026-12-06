@@ -1,11 +1,13 @@
 ---
 name: agent-engineering
-description: Run and resume a single-agent Git task with a pinned worktree, approved file scope, executable acceptance checks and a local evidence handoff. Use for reproducible engineering changes that require auditable verification.
+description: Develop, fix, optimize, or resume a single-agent Git task with a pinned worktree, executable acceptance checks, and a local evidence trail. Use for reproducible engineering work and for evaluating improvements to its tools or skills.
 ---
 
 # 单 agent 工作树任务
 
 当用户指定可复现的工程验收时，先准备任务清单，再调用本 skill 同目录下的 `scripts/run.py`。执行器需要 Python 3.11+ 和 Git。每次调用都使用同一份清单和同一个运行目录的绝对路径。
+
+开始前按目标选择开发、缺陷修复、优化、接续或流程评估的工作路径。缺陷先在原用户入口复现，优化先固定工作负载与基线，接续先读取原运行状态和相关证据。详细步骤、工具选择和上游来源见[工程任务手册](references/playbooks.md)。
 
 1. 从用户请求确定目标、文件归属、可观察的行为和允许的工具。进入任务工作树，执行 `git worktree list --porcelain`、`git rev-parse --show-toplevel`、`git rev-parse --path-format=absolute --git-common-dir`、`git branch --show-current`、`git rev-parse HEAD` 和 `git status --short --branch --untracked-files=all`。遇到目录或分支冲突，先澄清归属。
 2. 按 [任务清单 schema](references/task.schema.json) 在工作树外生成 UTF-8 JSON。将每项验收映射到有判别力的项目检查。每条 checks 项填写 id、criterion、argv。使用可信的本地程序、文件和参数。命令以工作树为 cwd，首参数可写 `{python}`。选择有界、可重复且在前台结束的检查。将测试缓存和输出写到临时目录或已有的忽略目录。逐项检查命令及其调用的脚本与任务授权相符，避免把凭据放入 argv 或日志。
@@ -26,4 +28,4 @@ python -B $runner verify --task $task --run-dir $run
 python -B $runner finish --task $task --run-dir $run
 ```
 
-每条命令返回非零时停在该步。运行记录包含本地路径、命令和可能敏感的测试输出，仅在本机保留。执行器适用于受信任的本地项目和验收命令。宿主工具权限、远程 CI 和后台子进程的限制由宿主另行实施。
+每条命令返回非零时停在该步。遇到会影响后续工作的重要决定，可用 `decision` 绑定已记录的工具或检查输出。生成的交接会列出该决定和证据。运行记录包含本地路径、命令和可能敏感的测试输出，仅在本机保留。执行器适用于受信任的本地项目和验收命令。宿主工具权限、远程 CI 和后台子进程的限制由宿主另行实施。

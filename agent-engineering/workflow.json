@@ -1,8 +1,9 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "agents": 1,
   "runner": "skills/agent-engineering/scripts/run.py",
   "task_schema": "skills/agent-engineering/references/task.schema.json",
+  "playbooks": "skills/agent-engineering/references/playbooks.md",
   "interpreter": "Python 3.11+",
   "git_mutations": [],
   "stages": [
@@ -56,6 +57,12 @@
       "usage": "inspect run on resume; current completion requires finish"
     }
   ],
+  "decision_log": {
+    "action": "decision",
+    "fields": ["decision", "reason", "result", "evidence"],
+    "evidence": "existing check or tool output in the current run, matched to its recorded SHA-256",
+    "output": "local decision events and generated HANDOFF.md"
+  },
   "tool_selection": {
     "registration": "task manifest optional tools[]: stable id, stage (implement), purpose_hint, kind (observational), argv with {name} placeholders ({python} reserved for the runner interpreter), inputs, timeout_seconds, criterion",
     "invocation": "runner tool subcommand: the agent picks a capability by the question to answer and states the purpose; the runner validates stage, inputs and arguments, resolves placeholders, invokes with cwd=worktree and records the result; observational results never block",
