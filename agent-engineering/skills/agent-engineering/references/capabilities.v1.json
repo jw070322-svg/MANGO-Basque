@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "allocation": {
+    "planning_architecture_and_review": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "ultra"
+    },
+    "implementation": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "max"
+    }
+  },
+  "verification": {
+    "max_attempts": 2,
+    "max_checks": 8,
+    "max_timeout_seconds": 60,
+    "network": "offline",
+    "lint_scope": "approved_changed_paths",
+    "on_unverified": "incomplete"
+  },
+  "publication": {
+    "mode": "draft_pr_only",
+    "head": "owner_created",
+    "merge": "owner_only"
+  }
+}
