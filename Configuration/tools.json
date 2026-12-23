@@ -1,0 +1,47 @@
+{
+  "schema": 2,
+  "tools": [
+    {
+      "id": "git",
+      "windows": "git",
+      "unix": "git",
+      "source": "https://git-scm.com/",
+      "minimum": "2.0"
+    },
+    {
+      "id": "node",
+      "windows": "node",
+      "unix": "node",
+      "source": "https://nodejs.org/en/download",
+      "minimum": null
+    },
+    {
+      "id": "python",
+      "windows": "python",
+      "unix": "python3",
+      "source": "https://www.python.org/downloads/",
+      "minimum": null
+    },
+    {
+      "id": "codex",
+      "windows": "codex",
+      "unix": "codex",
+      "source": "https://learn.chatgpt.com/docs/codex/cli",
+      "minimum": null
+    },
+    {
+      "id": "claude",
+      "windows": "claude",
+      "unix": "claude",
+      "source": "https://code.claude.com/docs/en/setup",
+      "minimum": null
+    },
+    {
+      "id": "winget",
+      "windows": "winget",
+      "unix": null,
+      "source": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+      "minimum": null
+    }
+  ]
+}
