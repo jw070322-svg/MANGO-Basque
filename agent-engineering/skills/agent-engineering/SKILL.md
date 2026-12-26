@@ -9,6 +9,8 @@ description: Develop, fix, optimize, or resume a single-agent Git task with a pi
 
 开始前按目标选择开发、缺陷修复、优化、接续或流程评估的工作路径。缺陷先在原用户入口复现，优化先固定工作负载与基线，接续先读取原运行状态和相关证据。详细步骤、工具选择和上游来源见[工程任务手册](references/playbooks.md)。
 
+跨项目的模型分工、能力与插件权限、变更文件 lint 限制和独立公式验算见[个人代理能力基线](references/personal-agent-baseline.md)。该基线不是安装清单或权限授予；需要时把验证作为现有清单的 `checks[]`，无需更换执行器。
+
 1. 从用户请求确定目标、文件归属、可观察的行为和允许的工具。进入任务工作树，执行 `git worktree list --porcelain`、`git rev-parse --show-toplevel`、`git rev-parse --path-format=absolute --git-common-dir`、`git branch --show-current`、`git rev-parse HEAD` 和 `git status --short --branch --untracked-files=all`。遇到目录或分支冲突，先澄清归属。
 2. 按 [任务清单 schema](references/task.schema.json) 在工作树外生成 UTF-8 JSON。将每项验收映射到有判别力的项目检查。每条 checks 项填写 id、criterion、argv。使用可信的本地程序、文件和参数。命令以工作树为 cwd，首参数可写 `{python}`。选择有界、可重复且在前台结束的检查。将测试缓存和输出写到临时目录或已有的忽略目录。逐项检查命令及其调用的脚本与任务授权相符，避免把凭据放入 argv 或日志。
 3. 为任务建立唯一的外部运行目录，执行 `start`。成功后使用一个编辑者修改清单内的文件。检查之前已有的差异，保留其他工作。如果预期测试文件也是本次交付，另用独立反例或既有验收检验它能抓住错误。将规范实现与验收变更一起审阅。
