@@ -10,6 +10,34 @@
 4. 复核改动和验证输出，成功后运行 finish。工作树内容、清单或证据发生变化时读失败原因再处理。复用同一已完成运行目录时保留原始证据。恢复时从 status 开始。每个新任务用独立运行目录。
 5. 阶段提交按本次会话授权执行。先分辨暂存、未暂存、未跟踪文件，以明确路径暂存，审阅差异。阶段提交以后记录新 SHA 与状态，新阶段重新 start。交接还要说明忽略文件的恢复方法、其他任务文件归属以及下一项未完成工作。
 
+## Cross-project stage gates and handoffs
+
+These gates supplement the existing runner without changing its state machine or default budgets. See the [capability and engineering baseline](skills/agent-engineering/references/personal-agent-baseline.md) for details.
+
+| Stage | Verifiable exit condition |
+| --- | --- |
+| Scope | Repository, branch, scope, non-goals, risks, acceptance criteria and necessary authorization are explicit |
+| Implementation | Original error or requirement is pinned; changes stay within the approved scope; existing work is preserved |
+| Verification | Relevant empirical checks and counterexamples pass; critical-invariant verification scope is clear; independent review challenges the evidence |
+| Handoff | Commit or checkpoint, evidence, pending items and resume entry are recorded; recipient restates task boundaries |
+| Adoption and release | Appropriate approval obtained; launchers, commands and README match the approved version; rollback verified |
+
+Start routine maintenance with read-only diagnosis; distinguish external dependency failures, reproducible defects and unverified states. Do not duplicate normally progressing work; resume from a verified checkpoint after interruption. Candidates not approved for adoption or publication must not replace the default version.
+
+## 跨项目阶段门与交接
+
+以下阶段门补充现有 runner，不改变其状态机或默认预算。具体规则见[能力与工程基线](skills/agent-engineering/references/personal-agent-baseline.md)。
+
+| 阶段 | 可核验的退出条件 |
+| --- | --- |
+| 定界 | 仓库、分支、范围、非目标、风险、验收及必要授权明确 |
+| 实现 | 原始错误或需求已固定；差异仅含授权范围；既有工作保留 |
+| 验证 | 相关实测与反例通过；关键不变量的验证范围明确；独立复核挑战证据 |
+| 交接 | 提交或检查点、证据、未完成项和恢复入口明确；接收者复述任务边界 |
+| 采用与发布 | 获得对应授权；启动脚本、命令和 README 与已批准版本一致，并验证回退 |
+
+常规维护以只读诊断为起点；将外部依赖失败、真实缺陷及未验证状态分开记录。正常执行的任务不重复启动；中断时从已验证检查点继续。未获准采用或发布的候选不得替换默认版本。
+
 ## 教学练习：从失败证据读懂一次运行
 
 假设用户要求 CLI 生成一个值为 `ready` 的文本。把“文件存在”作为验收条件时，旧值 `pending` 也可能通过。示例清单用真正的读取操作检查文本内容，退出码反映用户可见结果。可以先打开第一次的 [输出](runs/local-fixture/evidence/attempt-001-check-001.log)、修正后的 [输出](runs/local-fixture/evidence/attempt-002-check-001.log) 与 [事件流](runs/local-fixture/evidence/events.jsonl)。在事件流里按 attempt 和 id 对应同一项检查，比较实际 argv、cwd、returncode、耗时和内容摘要。第一次 verify 失败后，即使调用 finish 也得不到完成状态。第二轮通过以后，交接文件才包含这个结果的哈希。
