@@ -25,6 +25,85 @@
 读写权限、输入去向、最窄用途和退出/回退方法；只记录候选，不在验证中安装、
 授权或启用，不复制插件样例中的秘密或默认权限。
 
+## Cross-project engineering baseline (working principles)
+
+### 1. Scope, workspace and versioning
+- Define the objective, non-goals, acceptance criteria, risks, file ownership and rollback point. Obtain approval before major stages or scope expansion. Keep small tasks in the existing project directories; create another worktree or directory only for safety, reproducibility or a genuinely independent project. Understand dependencies and obtain approval before moving or deleting existing files.
+- Treat the main branch or explicitly designated version as the single authoritative source; avoid competing “latest” copies. Preserve other work in progress, stage only the files belonging to this task, and review the complete diff. Remote publication and merging follow repository authorization; passing local tests is not publication approval.
+- Prefer existing tools, environments and code. Assess the need, benefit, complexity and maintenance cost before rewriting a stable system.
+
+### 2. Roles and cost
+- Assign planning, architecture and high-risk judgments to reasoning-oriented roles; assign implementation and routine maintenance to execution-oriented roles. Independent review must not be self-certification by the original implementer. Record actual configuration and budget; a default model or effort setting is not evidence of what ran.
+- Start routine maintenance with bounded read-only checks; distinguish actionable defects from external failures. Repair only within authorization, without silently changing critical business rules, security settings, default entry points or production state. Save a checkpoint when interrupted or budget-limited; do not switch models, expand spending or duplicate existing work without permission.
+
+### 3. Independent analysis and evidence
+- Define the question, data sources, assumptions, metrics, baseline and falsifiable judgment. Independent review challenges assumptions, calculations, evidence and conclusions rather than merely restating them. A separate method must reproduce key results from original inputs; agent consensus alone is not proof.
+- Prefer primary sources and record source, version, event time and actual observation time. Distinguish measured results, inference, hypotheses, simulations and unknowns. Reprints from one source are not independent corroboration; never invent missing data. Preserve uncertainty when evidence is insufficient.
+- Freeze training, development and held-out samples, baseline and pass criteria before evaluation. Compare using the same starting state, inputs and cost assumptions. Report isolated tests, historical replay and actual operation separately; a retrospective replay is not a blind test or an observed live result.
+
+### 4. Engineering acceptance
+- Reproduce the defect and freeze the baseline before a minimal scoped fix. Cover normal cases, boundaries, counterexamples and failure recovery, then rerun original acceptance checks and relevant regressions. Record build, unit, integration, real entry-point and deployed-runtime checks separately; one is not a substitute for another.
+- Define checkable properties and assumptions for critical invariants involving funds, security, permissions or state consistency. Where feasible, use formal or exhaustive verification and state its scope, assumptions and gaps. Enforce high-risk constraints at execution boundaries rather than relying only on upstream recommendations.
+- Propose adoption only after the agreed acceptance checks and independent review pass. Keep experiments explicitly opt-in, stop on failure, and never equate passing candidate tests with deployment or live verification.
+
+### 5. Checkpoints, handoffs and backups
+- Before finishing a stage or handing off, record the objective, scope, actual commit, ownership of uncommitted files, completed and pending work, test evidence, blockers and resume steps. Before acting, the recipient restates what they will do, what is out of scope and how acceptance will be verified. Do not duplicate or interrupt work that is progressing normally.
+- Keep recoverable, append-only version records for important logs and research evidence, with an independent copy. Verify backups using hashes, manifests, parent versions and restore tests. Stop rather than overwrite on conflicts or unclear provenance. A reconstruction is not recovery of a lost original. Publish only approved and sanitized materials.
+
+### 6. Release, entry points and rollback
+- When a validated version is approved for adoption, synchronize existing batch (.bat) and Shell launchers, command files and README instructions. Commands must match real entry points; test the new entry point, missing-dependency messages and legacy fallback through the user's actual launch method.
+- Experiments do not automatically become the default. Preserve an explicit legacy entry point or verifiable rollback. Record the version, diff, acceptance scope, unverified items, publication authorization, actual publication status and recovery procedure separately.
+
+### 7. Optional development diary (opt-in only)
+- At the start of a project, ask once whether the user wants a structured development diary. Default to off. Create or maintain the diary only after the user explicitly opts in; do not infer consent from project participation. The user may stop it at any time. This is separate from necessary engineering evidence and does not authorize any tool action or publication.
+- When enabled, append one JSON record per material development activity using the exact fields below. Obtain values from the actual activity; use a project-scoped pseudonymous user identifier rather than personal identifiers. Use an ISO 8601 timestamp with timezone, summarize or redact sensitive inputs and outputs, and distinguish approval requested, granted, denied or not required. Record risks and mitigations without logging credentials or private data. Keep the diary in an existing approved project location; public/cloud sharing requires separate authorization.
+
+```json
+{
+  "user_id": "...",
+  "intent": "...",
+  "tool": "...",
+  "input": "...",
+  "output": "...",
+  "risk_check": "...",
+  "approval": "...",
+  "timestamp": "..."
+}
+```
+
+## 跨项目工程基线（工作原则）
+
+### 1. 范围、工作区与版本
+- 明确目标、非目标、验收条件、风险、文件归属和回退点；重大阶段及扩大范围前先获批。小任务在原项目的既有目录内处理；仅为隔离安全、可复现性或独立项目需要建立工作树或目录。理解依赖并获批后才移动或删除已有文件。
+- 主分支或明确指定的版本为唯一权威来源，避免多个“最新版”副本。保留其他任务的未提交改动；只暂存本次明确文件并审阅完整差异。远端发布与合并遵守仓库授权，不以完成本地测试替代发布批准。
+- 优先利用已有工具、环境和代码，先评估实际需要、收益、复杂度及维护成本，不为追求技术新颖性重写稳定系统。
+
+### 2. 分工与成本
+- 规划、架构与高风险判断交给适合推理的角色；实现与常规维护使用适合执行的角色；独立复核不由原实现者自证。记录实际配置和预算，不把默认模型或档位当作实际运行凭据。
+- 常规维护先运行有界只读检查，记录真实缺陷与外部故障；修复仅在授权范围内进行，不自行改动关键业务规则、安全配置、默认入口或生产状态。额度不足或过程中断时先保存检查点；未经许可不更换模型、扩大开支或重复执行已有工作。
+
+### 3. 独立分析与证据
+- 分析先明确问题、数据来源、假设、指标、比较基线及可推翻的判断；安排独立复核挑战假设、计算、证据和结论，不只复述原结论。独立方法能够从原始输入复现关键结果；代理意见一致本身不构成证明。
+- 优先一手材料，标记来源、版本、事件时间与实际观察时间。区分实测、推断、假设、模拟和未知；同源转载不算独立佐证，数据缺失不能用虚构值填补。证据不足则保留不确定性。
+- 评估前冻结训练、开发与留出样本、基线及通过条件；比较使用相同起点、输入与成本口径。隔离测试、历史重放和实际运行分开报告，不以事后重放冒充盲测或实际结果。
+
+### 4. 工程验收
+- 先复现缺陷并固定基线，再做最小范围修复；覆盖正常情形、边界、反例与失败恢复，重跑原验收及相关回归。编译、单元测试、集成测试、真实入口与部署运行分别记录，不以一种检查代替另一种。
+- 对资金、安全、权限、状态一致性等关键不变量，先定义可检查性质和假设，在可行时用形式化或穷举验证；注明证明范围、假设及未验证部分。高风险限制在执行边界实施，不只依赖上游建议。
+- 仅在既定验收与独立审阅通过后提出采用候选；实验版保留显式选择，失败时拒绝推进，不把候选测试通过说成已部署或已实时验证。
+
+### 5. 检查点、交接与备份
+- 在阶段结束或转交前记录目标、范围、实际提交、未提交文件归属、已完成与待办、测试证据、阻塞、恢复步骤。接收者先用自己的话确认将完成什么、不能做什么、如何验收，再开始执行；不要重复或中断尚在正常工作的任务。
+- 重要日志和研究证据采用可恢复、追加式的版本记录，保留独立副本。使用哈希、清单、父版本和恢复试验验证备份；发生冲突或来源不明时停止覆盖。重建记录不声称恢复了丢失的原件。公开提交只含获批且脱敏的材料。
+
+### 6. 发布、入口与回退
+- 验收通过且获准采用新版本后，同步更新原有批处理文件（.bat）、Shell 启动脚本、命令文件和 README。命令必须对应实际入口；通过用户实际启动方式验证新入口、依赖缺失提示和旧版回退。
+- 实验版不自动成为默认版；保留明确的旧版入口或可验证回滚路径。版本、差异、验收范围、未验证事项、发布授权、实际发布状态及恢复办法分别记录。
+
+### 7. 可选开发日志（仅经明确启用）
+- 项目开始时询问一次用户是否希望启用结构化开发日志；默认关闭。仅在用户明确选择启用后才创建或维护，不因参与项目而推定同意；用户可随时停用。本日志与必要的工程验收证据分开，不授予工具操作或发布权限。
+- 启用后，每项有实质意义的开发活动追加一条 JSON 记录，字段严格使用上方模板。按实际活动填写；用户标识采用项目范围内的匿名代号，不记录个人身份标识。时间采用带时区的 ISO 8601 格式；输入、输出涉及敏感信息时摘要或脱敏；明确区分待批准、已批准、已拒绝及无需批准。记录风险与缓解措施，不记录凭据或私人数据。日志放在项目内已有且获准的位置；公开发布或云端共享需要另行授权。
+
 ## 只检查本次变更
 
 1. 固定 base SHA、工作树和 `allowed_paths`。用 `git status --short --untracked-files=all`
